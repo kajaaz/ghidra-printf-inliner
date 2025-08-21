@@ -369,7 +369,7 @@ public class StringInlinerPlugin extends ProgramPlugin {
                 // Skip code replacement for now - we'll do it all at once at the end
                 
                 // Add clear format string comment to show the actual message
-                addFormatStringComment(program, call.address, call.formatString);
+                addFormatStringComment(program, call.address, call.functionName, call.formatString);
                 
                 // Clean up variables - rename format/a variables to meaningful names
                 cleanupFormatVariables(program, function, call);
@@ -1913,21 +1913,59 @@ public class StringInlinerPlugin extends ProgramPlugin {
     }
     
     /**
+     * Extract a simple, readable function name from the full function name
+     */
+    private String extractSimpleFunctionName(String fullFunctionName) {
+        if (fullFunctionName == null) return "printf";
+        
+        // Handle Go fmt functions
+        if (fullFunctionName.startsWith("fmt.")) {
+            return fullFunctionName.substring(4); // "fmt.Printf" -> "Printf"
+        }
+        
+        // Handle runtime functions
+        if (fullFunctionName.startsWith("runtime.")) {
+            String name = fullFunctionName.substring(8); // "runtime.printstring" -> "printstring"
+            // Make some runtime functions more readable
+            if (name.equals("printstring")) return "printstring";
+            if (name.equals("printptr")) return "printptr";
+            if (name.equals("printnl")) return "printnl";
+            if (name.startsWith("print")) return name;
+            return name;
+        }
+        
+        // Handle C-style functions
+        if (fullFunctionName.contains("printf")) return "printf";
+        if (fullFunctionName.contains("sprintf")) return "sprintf";
+        if (fullFunctionName.contains("fprintf")) return "fprintf";
+        
+        // Default fallback
+        return fullFunctionName.contains(".") ? 
+            fullFunctionName.substring(fullFunctionName.lastIndexOf('.') + 1) : 
+            fullFunctionName;
+    }
+    
+    /**
      * Adds a clear format string comment showing the actual printf message
      */
-    private void addFormatStringComment(Program program, Address address, String formatString) {
+    private void addFormatStringComment(Program program, Address address, String functionName, String formatString) {
         try {
             // Get the code unit at this address
             CodeUnit codeUnit = program.getListing().getCodeUnitAt(address);
             if (codeUnit != null) {
                 // Show the actual format string message clearly
                 String displayString = formatString
-                    .replace("\\n", "\\n")  // Keep newlines visible
-                    .replace("\\t", "\\t")  // Keep tabs visible
-                    .replace("\"", "\\\""); // Escape quotes
+                    .replace("\\", "\\\\")   // Escape backslashes first
+                    .replace("\"", "\\\"")   // Escape quotes
+                    .replace("\n", "\\n")    // Convert actual newlines to literal \n
+                    .replace("\t", "\\t")    // Convert actual tabs to literal \t
+                    .replace("\r", "\\r");   // Convert carriage returns
+                
+                // Extract the simple function name for the main comment too
+                String simpleFuncName = extractSimpleFunctionName(functionName);
                 
                 // Create clear, readable comment
-                String mainComment = "PRINTS: \"" + displayString + "\"";
+                String mainComment = simpleFuncName.toUpperCase() + " PRINTS: \"" + displayString + "\"";
                 
                 // Limit length but prioritize readability
                 if (mainComment.length() > 300) {
@@ -1948,22 +1986,18 @@ public class StringInlinerPlugin extends ProgramPlugin {
                     codeUnit.setComment(CodeUnit.EOL_COMMENT, mainComment);
                 }
                 
-                // Also add a detailed pre-comment (appears above the instruction) showing the actual printf call
+                // Also add a clean pre-comment (appears above the instruction) showing the actual function call
                 String cleanFormatString = formatString
-                    .replace("\\n", "\\n")  // Keep escaped newlines visible
-                    .replace("\\t", "\\t")  // Keep escaped tabs visible
-                    .replace("\"", "\\\""); // Escape quotes for comment
+                    .replace("\\", "\\\\")   // Escape backslashes first
+                    .replace("\"", "\\\"")   // Escape quotes
+                    .replace("\n", "\\n")    // Convert actual newlines to literal \n
+                    .replace("\t", "\\t")    // Convert actual tabs to literal \t
+                    .replace("\r", "\\r");   // Convert carriage returns
                 
-                // Create a comprehensive comment that shows both the format and a C-style block comment
-                String blockComment = "/* Printf(\"" + cleanFormatString + "\", ...); */";
-                if (blockComment.length() > 180) {
-                    blockComment = "/* Printf(\"" + cleanFormatString.substring(0, 160) + "...\", ...); */";
-                }
-                
-                String preComment = "Printf outputs: " + displayString + "\n" + blockComment;
-                if (preComment.length() > 400) {
-                    // Keep the block comment but truncate the description
-                    preComment = blockComment;
+                // Create a single, clean block comment showing the function call
+                String preComment = simpleFuncName + "(\"" + cleanFormatString + "\", ...)";
+                if (preComment.length() > 160) {
+                    preComment = simpleFuncName + "(\"" + cleanFormatString.substring(0, 140 - simpleFuncName.length()) + "...\", ...)";
                 }
                 
                 try {
