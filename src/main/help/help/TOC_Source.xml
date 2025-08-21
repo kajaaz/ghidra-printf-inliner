@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='ISO-8859-1' ?>
+<!-- This defines the table of contents for help -->
+
+<tocroot>
+    <tocref topic="topics/StringInliner/StringInliner.htm" text="String Inliner Plugin">
+        <tocref topic="topics/StringInliner/StringInliner.htm#Usage" text="Usage" />
+        <tocref topic="topics/StringInliner/StringInliner.htm#Examples" text="Examples" />
+    </tocref>
+</tocroot>

@@ -1,0 +1,56 @@
+apply plugin: 'java'
+apply plugin: 'eclipse'
+
+sourceCompatibility = JavaVersion.VERSION_21
+targetCompatibility = JavaVersion.VERSION_21
+
+repositories {
+    mavenCentral()
+    flatDir {
+        name "ghidraFramework"
+        dirs "${GHIDRA_INSTALL_DIR}/Ghidra/Framework"
+    }
+    flatDir {
+        name "ghidraFeatures"  
+        dirs "${GHIDRA_INSTALL_DIR}/Ghidra/Features"
+    }
+    flatDir {
+        name "ghidraProcessors"
+        dirs "${GHIDRA_INSTALL_DIR}/Ghidra/Processors"
+    }
+}
+
+configurations {
+    ghidraApi
+}
+
+dependencies {
+    ghidraApi fileTree(dir: "${GHIDRA_INSTALL_DIR}/Ghidra/Framework", include: "**/*.jar", exclude: "**/src/**")
+    ghidraApi fileTree(dir: "${GHIDRA_INSTALL_DIR}/Ghidra/Features", include: "**/*.jar", exclude: "**/src/**") 
+    ghidraApi fileTree(dir: "${GHIDRA_INSTALL_DIR}/Ghidra/Processors", include: "**/*.jar", exclude: "**/src/**")
+    
+    implementation configurations.ghidraApi
+}
+
+task buildExtension(type: Zip) {
+    from projectDir
+    include 'src/**'
+    include 'build.gradle'
+    include 'extension.properties'
+    include 'Module.manifest'
+    include 'LICENSE'
+    include 'README.md'
+    
+    exclude 'src/**/.*'
+    exclude 'build'
+    exclude '.git/**'
+    exclude '.gradle/**'
+    exclude '*.zip'
+    
+    archiveFileName = "${rootProject.name}.zip"
+    destinationDirectory = file("${projectDir}/dist")
+}
+
+buildExtension.dependsOn compileJava
+
+jar.enabled = false

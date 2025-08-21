@@ -1,0 +1,69 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    <title>String Inliner Plugin</title>
+    <link rel="stylesheet" type="text/css" href="../../shared/Frontpage.css">
+</head>
+<body>
+
+<h1>String Inliner Plugin</h1>
+
+<blockquote>
+    <p>The String Inliner Plugin automatically finds and inlines printf-style format strings 
+    in decompiled code, making reverse engineering more readable and efficient.</p>
+</blockquote>
+
+<h2>Overview</h2>
+<p>This plugin is particularly useful for analyzing Go binaries and other compiled programs 
+that use printf-style functions. It locates format string references and replaces variable 
+references with the actual string values in the decompiled output.</p>
+
+<h2>Features</h2>
+<ul>
+    <li>Automatic detection of printf-style format strings</li>
+    <li>Support for Go fmt package functions (fmt.Printf, fmt.Sprintf, etc.)</li>
+    <li>Support for C-style printf functions (printf, sprintf, fprintf, etc.)</li>
+    <li>String replacement in decompiled code output</li>
+    <li>Dedicated results window with before/after comparison</li>
+</ul>
+
+<h2>Usage</h2>
+<ol>
+    <li>Open a binary in Ghidra that contains printf-style function calls</li>
+    <li>Navigate to a function containing such calls</li>
+    <li>Click the "Inline Printf Strings" toolbar button, or</li>
+    <li>Select <b>Analysis → Inline Printf Strings</b> from the menu</li>
+    <li>View the results in the popup window showing original vs modified code</li>
+</ol>
+
+<h2>Supported Functions</h2>
+<ul>
+    <li><b>C-style:</b> printf, sprintf, fprintf, snprintf and variants</li>
+    <li><b>Go fmt package:</b> fmt.Printf, fmt.Sprintf, fmt.Fprintf, fmt.Print, fmt.Sprint, fmt.Fprint</li>
+    <li><b>Go runtime:</b> runtime print functions</li>
+</ul>
+
+<h2>Examples</h2>
+
+<h3>Before Processing:</h3>
+<pre>
+fmt.Printf(format, a_00);
+fmt.Printf(format_02, a_03);
+</pre>
+
+<h3>After Processing:</h3>
+<pre>
+fmt.Printf("Testing index: %d, value: %d\n", a_00);
+fmt.Printf("Buffer overflow detected!\n", a_03);
+</pre>
+
+<h2>Notes</h2>
+<ul>
+    <li>The plugin works best when format strings are stored in read-only data sections</li>
+    <li>Complex expressions involving format strings may not be detected</li>
+    <li>The replacement is performed on the displayed decompiled code, not the original binary</li>
+</ul>
+
+</body>
+</html>
